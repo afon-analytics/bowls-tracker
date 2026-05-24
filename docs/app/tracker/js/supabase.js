@@ -282,7 +282,7 @@ function mapBowlToDelivery(bowl, gameId) {
     quality: bowl.quality || null,
     is_dead: bowl.isDead || false,
     notes: bowl.notes || '',
-    timestamp: bowl.timestamp || new Date().toISOString()
+    created_at: bowl.timestamp || new Date().toISOString()
   };
 }
 
@@ -316,7 +316,7 @@ function mapDeliveryToBowl(d) {
     quality: d.quality || null,
     isDead: d.is_dead || false,
     notes: d.notes || '',
-    timestamp: d.timestamp || d.created_at || new Date().toISOString()
+    timestamp: d.created_at || new Date().toISOString()
   };
 }
 
@@ -487,7 +487,7 @@ async function pullDataFromSupabase() {
     // Pull deliveries
     const { data: deliveries, error: dErr } = await db.from('deliveries')
       .select('*')
-      .order('timestamp', { ascending: true });
+      .order('created_at', { ascending: true });
 
     if (dErr) throw dErr;
 
