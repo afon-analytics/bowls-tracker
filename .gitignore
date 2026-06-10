@@ -1,0 +1,29 @@
+# Environment & secrets
+.env
+.env.*
+*.local
+**/secrets.*
+service-role-key*
+
+# Python (data loader)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Node / tooling
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/

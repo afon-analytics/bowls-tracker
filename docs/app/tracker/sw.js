@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'bowls-tracker-v5';
+const CACHE_VERSION = 'bowls-tracker-v6';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const DYNAMIC_CACHE = CACHE_VERSION + '-dynamic';
 
@@ -16,6 +16,8 @@ const PRECACHE_URLS = [
   SW_BASE + 'js/db.js',
   SW_BASE + 'js/app.js',
   SW_BASE + 'js/analytics.js',
+  SW_BASE + 'js/drills.js',
+  SW_BASE + 'js/sharing.js',
   SW_BASE + 'js/export.js',
   SW_BASE + 'js/demo-data.js',
   SW_BASE + 'icons/icon-192.png',
@@ -24,12 +26,21 @@ const PRECACHE_URLS = [
 
 // Install: pre-cache critical resources
 self.addEventListener('install', event => {
-  console.log('[SW] Installing service worker v1...');
+  console.log('[SW] Installing service worker...');
   event.waitUntil(
     caches.open(STATIC_CACHE)
       .then(cache => {
         console.log('[SW] Pre-caching critical resources');
-        return cache.addAll(PRECACHE_URLS);
+        // Cache resiliently: a single missing/404 URL must not abort the whole
+        // install (cache.addAll rejects atomically), which would leave the app
+        // entirely uncached and break offline use.
+        return Promise.allSettled(
+          PRECACHE_URLS.map(url =>
+            cache.add(url).catch(err => {
+              console.warn('[SW] Failed to pre-cache:', url, err);
+            })
+          )
+        );
       })
       .then(() => self.skipWaiting())
       .catch(err => {
@@ -40,7 +51,7 @@ self.addEventListener('install', event => {
 
 // Activate: clean up old caches
 self.addEventListener('activate', event => {
-  console.log('[SW] Activating service worker v1...');
+  console.log('[SW] Activating service worker...');
   event.waitUntil(
     caches.keys()
       .then(cacheNames => {

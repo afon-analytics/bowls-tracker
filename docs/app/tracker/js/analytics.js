@@ -7,6 +7,18 @@ function invalidateAnalyticsCache() {
   analyticsCache = {};
 }
 
+// Escape user-controlled text before interpolating into innerHTML to prevent XSS.
+// Player names, opponent names, tournament names and game notes are all user-entered.
+function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // ===== DATA AGGREGATION =====
 
 async function getPlayerStats(playerName, filterGameId) {
@@ -366,7 +378,7 @@ async function renderPlayerDashboard(container) {
     <div class="player-selector-bar">
       <label for="analyticsPlayerSelect">Player:</label>
       <select id="analyticsPlayerSelect" onchange="applyPlayerFilters()">
-        ${players.map(p => `<option value="${p}" ${p === currentPlayer ? 'selected' : ''}>${p}</option>`).join('')}
+        ${players.map(p => `<option value="${escapeHtml(p)}" ${p === currentPlayer ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('')}
       </select>
       <label for="analyticsGameFilter" style="margin-left: 10px;">Game:</label>
       <select id="analyticsGameFilter" onchange="applyPlayerFilters()">
@@ -375,7 +387,7 @@ async function renderPlayerDashboard(container) {
           const players = (g.players || g.yourPlayers || []).join(', ');
           const opp = (g.opponentPlayers || [])[0] || '';
           const label = `${players} vs ${opp}`;
-          return `<option value="${g.id}">${label}</option>`;
+          return `<option value="${escapeHtml(g.id)}">${escapeHtml(label)}</option>`;
         }).join('')}
       </select>
     </div>
@@ -442,7 +454,7 @@ function renderPlayerStatsHTML(stats) {
         </div>
       </div>
     </div>
-    <div class="stat-detail">Position(s): ${positionText}</div>
+    <div class="stat-detail">Position(s): ${escapeHtml(positionText)}</div>
     ${renderHandAccuracyCard(stats)}
     ${renderJackLengthCard(stats)}
     <div class="charts-grid">
@@ -837,7 +849,7 @@ async function applyPlayerFilters() {
     if (filterGameId) {
       const gameOption = gameFilter.options[gameFilter.selectedIndex];
       activeFiltersEl.style.display = 'block';
-      activeFiltersEl.innerHTML = `Showing: <strong>${playerName}</strong> in <strong>${gameOption.text}</strong>`;
+      activeFiltersEl.innerHTML = `Showing: <strong>${escapeHtml(playerName)}</strong> in <strong>${escapeHtml(gameOption.text)}</strong>`;
     } else {
       activeFiltersEl.style.display = 'none';
     }
@@ -956,7 +968,7 @@ function renderComparisonTable(stats, threshold) {
             else if (formDiff < -0.3) formIcon = '&#9660;';
 
             return `<tr class="${isRecommended ? 'recommended-row' : ''}">
-              <td><strong>${s.playerName}</strong></td>
+              <td><strong>${escapeHtml(s.playerName)}</strong></td>
               <td>${s.positions.join(', ')}</td>
               <td>${s.gamesPlayed}</td>
               <td>${s.totalBowls}</td>
@@ -1110,7 +1122,7 @@ async function renderGameHistory(container) {
         <label>Tournament:</label>
         <select id="historyTournamentFilter" onchange="filterGameHistory()">
           <option value="all">All Tournaments</option>
-          ${tournaments.map(t => `<option value="${t}">${t}</option>`).join('')}
+          ${tournaments.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('')}
         </select>
       </div>` : ''}
     </div>
@@ -1130,9 +1142,9 @@ function renderGameCards(summaries) {
         <div class="ghc-date">${formatDate(s.date)}</div>
       </div>
       <div class="ghc-teams">
-        <strong>${s.players.join(', ')}</strong> vs <strong>${s.opponentName}</strong>
+        <strong>${escapeHtml(s.players.join(', '))}</strong> vs <strong>${escapeHtml(s.opponentName)}</strong>
       </div>
-      ${s.tournamentName ? `<div class="ghc-tournament">${s.tournamentName}</div>` : ''}
+      ${s.tournamentName ? `<div class="ghc-tournament">${escapeHtml(s.tournamentName)}</div>` : ''}
       <div class="ghc-stats">
         <div class="ghc-stat">
           <span class="ghc-stat-value">${s.totalEnds}</span>
@@ -1218,20 +1230,20 @@ async function showGameDrillDown(gameId) {
     <div class="drill-down">
       <button class="btn-back" onclick="renderAnalytics('history')">&#8592; Back to History</button>
       <div class="dd-header">
-        <h3>${players.join(', ')} vs ${opponentName}</h3>
+        <h3>${escapeHtml(players.join(', '))} vs ${escapeHtml(opponentName)}</h3>
         <div class="dd-meta">
           <span>${formatName(game.format)}</span>
           <span>${formatDate(game.date)}</span>
-          ${game.tournamentName ? `<span>${game.tournamentName}</span>` : ''}
+          ${game.tournamentName ? `<span>${escapeHtml(game.tournamentName)}</span>` : ''}
         </div>
       </div>
-      ${game.notes || game.gameNotes ? `<div class="dd-notes">${game.notes || game.gameNotes}</div>` : ''}
+      ${game.notes || game.gameNotes ? `<div class="dd-notes">${escapeHtml(game.notes || game.gameNotes)}</div>` : ''}
 
       <div class="dd-filter-bar">
         <label for="ddPlayerFilter">Filter by Player:</label>
         <select id="ddPlayerFilter" onchange="filterDrillDownByPlayer('${gameId}')">
           <option value="all">All Players</option>
-          ${playerNames.map(p => `<option value="${p}">${p}</option>`).join('')}
+          ${playerNames.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
         </select>
       </div>
 
@@ -1239,7 +1251,7 @@ async function showGameDrillDown(gameId) {
       <div class="dd-player-grid" id="ddPlayerGrid">
         ${Object.entries(playerBreakdown).map(([name, data]) => `
           <div class="dd-player-card">
-            <div class="dd-player-name">${name}</div>
+            <div class="dd-player-name">${escapeHtml(name)}</div>
             <div class="dd-player-stats">
               <div>${data.count} bowls</div>
               <div>Avg: ${(data.total / data.count).toFixed(2)}</div>
@@ -1333,7 +1345,7 @@ async function filterDrillDownByPlayer(gameId) {
       const bhCount = data.bowls.filter(b => b.hand === 'backhand').length;
       return `
         <div class="dd-player-card">
-          <div class="dd-player-name">${name}</div>
+          <div class="dd-player-name">${escapeHtml(name)}</div>
           <div class="dd-player-stats">
             <div>${data.count} bowls</div>
             <div>Avg: ${(data.total / data.count).toFixed(2)}</div>
