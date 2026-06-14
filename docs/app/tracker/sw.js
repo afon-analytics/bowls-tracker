@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'bowls-tracker-v5';
+const CACHE_VERSION = 'bowls-tracker-v6';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const DYNAMIC_CACHE = CACHE_VERSION + '-dynamic';
 
@@ -18,6 +18,9 @@ const PRECACHE_URLS = [
   SW_BASE + 'js/analytics.js',
   SW_BASE + 'js/export.js',
   SW_BASE + 'js/demo-data.js',
+  SW_BASE + 'js/drills.js',
+  SW_BASE + 'js/sharing.js',
+  SW_BASE + 'js/practice.js',
   SW_BASE + 'icons/icon-192.png',
   SW_BASE + 'icons/icon-512.png'
 ];

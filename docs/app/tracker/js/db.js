@@ -2,7 +2,7 @@
 // Database: BowlsTrackerDB v1
 
 const DB_NAME = 'BowlsTrackerDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbInstance = null;
 
@@ -42,6 +42,20 @@ function openDB() {
       // Settings store
       if (!db.objectStoreNames.contains('settings')) {
         db.createObjectStore('settings', { keyPath: 'settingName' });
+      }
+
+      // ===== Individual Player Mode (v2) =====
+      // Practice sessions store
+      if (!db.objectStoreNames.contains('practiceSessions')) {
+        const psStore = db.createObjectStore('practiceSessions', { keyPath: 'id' });
+        psStore.createIndex('session_date', 'session_date', { unique: false });
+        psStore.createIndex('finished', 'finished', { unique: false });
+      }
+
+      // Practice shots store
+      if (!db.objectStoreNames.contains('practiceShots')) {
+        const shotStore = db.createObjectStore('practiceShots', { keyPath: 'id' });
+        shotStore.createIndex('session_id', 'session_id', { unique: false });
       }
     };
 
@@ -325,6 +339,98 @@ async function getSetting(name) {
   });
 }
 
+// ===== PRACTICE SESSION OPERATIONS (Individual Player Mode) =====
+
+async function savePracticeSession(session) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('practiceSessions', 'readwrite');
+    tx.objectStore('practiceSessions').put(session);
+    tx.oncomplete = () => resolve(session);
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function getPracticeSession(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('practiceSessions', 'readonly');
+    const request = tx.objectStore('practiceSessions').get(id);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function getAllPracticeSessions() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('practiceSessions', 'readonly');
+    const request = tx.objectStore('practiceSessions').getAll();
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = (e) => reject(e.target.error);
+  });
+}
+
+// Returns the most recent unfinished session that still has shots, or null.
+async function getUnfinishedPracticeSession() {
+  const sessions = await getAllPracticeSessions();
+  const open = sessions.filter(s => !s.finished);
+  if (open.length === 0) return null;
+  open.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  for (const s of open) {
+    const shots = await getPracticeShotsBySession(s.id);
+    if (shots.length > 0) return { ...s, _shots: shots };
+  }
+  return null;
+}
+
+async function deletePracticeSession(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['practiceSessions', 'practiceShots'], 'readwrite');
+    tx.objectStore('practiceSessions').delete(id);
+    const idx = tx.objectStore('practiceShots').index('session_id');
+    const req = idx.openCursor(id);
+    req.onsuccess = (event) => {
+      const cursor = event.target.result;
+      if (cursor) { cursor.delete(); cursor.continue(); }
+    };
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function savePracticeShot(shot) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('practiceShots', 'readwrite');
+    tx.objectStore('practiceShots').put(shot);
+    tx.oncomplete = () => resolve(shot);
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function deletePracticeShot(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('practiceShots', 'readwrite');
+    tx.objectStore('practiceShots').delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function getPracticeShotsBySession(sessionId) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('practiceShots', 'readonly');
+    const index = tx.objectStore('practiceShots').index('session_id');
+    const request = index.getAll(sessionId);
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = (e) => reject(e.target.error);
+  });
+}
+
 // ===== DATA MIGRATION (localStorage -> IndexedDB) =====
 
 async function migrateFromLocalStorage() {
@@ -425,11 +531,13 @@ async function migrateFromLocalStorage() {
 async function clearAllData() {
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(['tournaments', 'games', 'bowls', 'settings'], 'readwrite');
+    const tx = db.transaction(['tournaments', 'games', 'bowls', 'settings', 'practiceSessions', 'practiceShots'], 'readwrite');
     tx.objectStore('tournaments').clear();
     tx.objectStore('games').clear();
     tx.objectStore('bowls').clear();
     tx.objectStore('settings').clear();
+    tx.objectStore('practiceSessions').clear();
+    tx.objectStore('practiceShots').clear();
     tx.oncomplete = () => {
       console.log('[DB] All data cleared');
       resolve();

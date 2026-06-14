@@ -100,6 +100,11 @@
             <div class="home-section-title">Features</div>
 
             <div class="home-grid">
+                <div class="game-card tile-practice" onclick="navigateTo('practice')">
+                    <div class="tile-icon">&#127919;</div>
+                    <div class="game-card-title">Practice</div>
+                    <div class="game-card-info">Log a practice session shot-by-shot — find &amp; fix your weaknesses</div>
+                </div>
                 <div class="game-card tile-game-tracker" onclick="navigateTo('track')">
                     <div class="tile-icon">&#127919;</div>
                     <div class="game-card-title">Game Tracker</div>
@@ -148,6 +153,86 @@
                     <span class="tooltip-content">Load sample tournament data to explore analytics features</span>
                 </span>
             </div>
+        </div>
+
+        <!-- Practice Capture Screen (Individual Player Mode — Mode A) -->
+        <div id="practiceScreen" class="screen">
+            <div class="breadcrumbs">
+                <a href="#" onclick="navigateTo('home'); return false;">Home</a> &rsaquo; Practice
+            </div>
+
+            <div class="practice-context">
+                <div class="control-group">
+                    <h3>Shot</h3>
+                    <div class="radio-group" id="practiceShotTypeGroup">
+                        <div class="radio-btn active" data-value="draw" onclick="setPracticeShotType('draw')">Draw</div>
+                        <div class="radio-btn" data-value="weighted" onclick="setPracticeShotType('weighted')">Weighted</div>
+                        <div class="radio-btn" data-value="drive" onclick="setPracticeShotType('drive')">Drive</div>
+                        <div class="radio-btn" data-value="yard_on" onclick="setPracticeShotType('yard_on')">Yard On</div>
+                        <div class="radio-btn" data-value="ditch_weight" onclick="setPracticeShotType('ditch_weight')">Ditch Wt</div>
+                    </div>
+                </div>
+                <div class="practice-context-row">
+                    <div class="control-group">
+                        <h3>Hand</h3>
+                        <div class="radio-group" id="practiceHandGroup">
+                            <div class="radio-btn active" data-value="forehand" onclick="setPracticeHand('forehand')">Forehand</div>
+                            <div class="radio-btn" data-value="backhand" onclick="setPracticeHand('backhand')">Backhand</div>
+                        </div>
+                    </div>
+                    <div class="control-group">
+                        <h3>Length</h3>
+                        <div class="radio-group" id="practiceLengthGroup">
+                            <div class="radio-btn active" data-value="short" onclick="setPracticeLength('short')">Short</div>
+                            <div class="radio-btn" data-value="medium" onclick="setPracticeLength('medium')">Medium</div>
+                            <div class="radio-btn" data-value="long" onclick="setPracticeLength('long')">Long</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- The hot path: one tap logs a shot instantly -->
+            <div class="practice-outcome-grid">
+                <button class="practice-outcome practice-outcome-good" id="practiceBtn-good" onclick="logPracticeShot('good')">
+                    <span class="practice-outcome-label">Good</span>
+                </button>
+                <button class="practice-outcome practice-outcome-ok" id="practiceBtn-ok" onclick="logPracticeShot('ok')">
+                    <span class="practice-outcome-label">OK</span>
+                </button>
+                <button class="practice-outcome practice-outcome-poor" id="practiceBtn-poor" onclick="logPracticeShot('poor')">
+                    <span class="practice-outcome-label">Poor</span>
+                </button>
+            </div>
+
+            <!-- Running tally -->
+            <div class="practice-tally">
+                <div class="practice-tally-grid">
+                    <div class="practice-tally-item"><div class="practice-tally-value" id="practiceTallyTotal">0</div><div class="practice-tally-label">Shots</div></div>
+                    <div class="practice-tally-item"><div class="practice-tally-value practice-good" id="practiceTallyGood">0</div><div class="practice-tally-label">Good</div></div>
+                    <div class="practice-tally-item"><div class="practice-tally-value practice-ok" id="practiceTallyOk">0</div><div class="practice-tally-label">OK</div></div>
+                    <div class="practice-tally-item"><div class="practice-tally-value practice-poor" id="practiceTallyPoor">0</div><div class="practice-tally-label">Poor</div></div>
+                    <div class="practice-tally-item"><div class="practice-tally-value" id="practiceTallyRate">—</div><div class="practice-tally-label">Rate</div></div>
+                </div>
+                <div class="practice-recent-strip" id="practiceRecentStrip"><span class="practice-recent-empty">Your shots will appear here</span></div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn-secondary" id="practiceUndoBtn" onclick="undoLastPracticeShot()" disabled>Undo Last</button>
+                <button class="btn-secondary" onclick="confirmDiscardPracticeSession()">Discard</button>
+            </div>
+            <button class="btn-block" id="practiceFinishBtn" onclick="finishPracticeSession()" style="display: none; margin-top: 10px;">Finish Session</button>
+        </div>
+
+        <!-- Practice Session Summary Screen -->
+        <div id="practiceSummaryScreen" class="screen">
+            <div class="breadcrumbs">
+                <a href="#" onclick="navigateTo('home'); return false;">Home</a> &rsaquo; Session Summary
+            </div>
+            <div id="practiceSummaryContent"></div>
+            <div class="action-buttons" style="margin-top: 20px;">
+                <button class="btn-block" onclick="startNewPracticeSession()">Log Another Session</button>
+            </div>
+            <button class="btn-secondary btn-block" onclick="navigateTo('home')" style="margin-top: 10px;">Done</button>
         </div>
 
         <!-- Tier Selection Screen -->
@@ -1169,8 +1254,12 @@
             <span class="nav-icon">&#127968;</span>
             <span>Home</span>
         </div>
-        <div class="nav-item" data-view="track" onclick="navigateTo('track')">
+        <div class="nav-item" data-view="practice" onclick="navigateTo('practice')">
             <span class="nav-icon">&#127919;</span>
+            <span>Practice</span>
+        </div>
+        <div class="nav-item" data-view="track" onclick="navigateTo('track')">
+            <span class="nav-icon">&#128221;</span>
             <span>Track</span>
         </div>
         <div class="nav-item" data-view="games" onclick="navigateTo('games')">
@@ -1204,6 +1293,7 @@
     <script src="js/export.js"></script>
     <script src="js/drills.js"></script>
     <script src="js/sharing.js"></script>
+    <script src="js/practice.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

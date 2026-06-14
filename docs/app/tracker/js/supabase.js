@@ -151,6 +151,20 @@ async function executeQueuedOp(op) {
       if (error) throw error;
       break;
     }
+    case 'upsert_practice_session': {
+      // Ensure the owning profile row exists (FK target) before the session.
+      if (op.data.user_id) {
+        await db.from('profiles').upsert({ id: op.data.user_id }, { onConflict: 'id', ignoreDuplicates: true });
+      }
+      const { error } = await db.from('practice_sessions').upsert(op.data, { onConflict: 'id' });
+      if (error) throw error;
+      break;
+    }
+    case 'upsert_shots': {
+      const { error } = await db.from('shots').upsert(op.data, { onConflict: 'id' });
+      if (error) throw error;
+      break;
+    }
     default:
       console.warn('[Supabase] Unknown queue op:', op.type);
   }

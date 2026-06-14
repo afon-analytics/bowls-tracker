@@ -222,7 +222,7 @@ function dismissInstallBanner() {
 function navigateTo(view) {
   // Role-based guard: selectors can only access track, games, and home
   if (typeof userRole !== 'undefined' && userRole === 'selector') {
-    const selectorAllowed = ['track', 'games', 'home', 'drills', 'fortyBowlSetup', 'fortyBowl', 'fortyBowlResults', 'settings'];
+    const selectorAllowed = ['track', 'games', 'home', 'drills', 'fortyBowlSetup', 'fortyBowl', 'fortyBowlResults', 'settings', 'practice', 'practiceSummary'];
     if (!selectorAllowed.includes(view)) {
       console.warn('[App] Selector role blocked from view:', view);
       view = 'track';
@@ -268,6 +268,13 @@ function navigateTo(view) {
     case 'drills':
       document.getElementById('drillsScreen').classList.add('active');
       if (typeof renderDrillLibrary === 'function') renderDrillLibrary('all');
+      break;
+    case 'practice':
+      document.getElementById('practiceScreen').classList.add('active');
+      if (typeof initPracticeScreen === 'function') initPracticeScreen();
+      break;
+    case 'practiceSummary':
+      document.getElementById('practiceSummaryScreen').classList.add('active');
       break;
     case 'tiers':
       document.getElementById('tiersScreen').classList.add('active');
